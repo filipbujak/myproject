@@ -27,13 +27,19 @@
             flex-wrap: wrap;
             margin-bottom: 20px;
         }
-        select, button {
+        input[type="text"], select, button {
             padding: 10px 16px;
             font-size: 16px;
             border-radius: 6px;
             border: 1px solid #555;
         }
-        select { background: #222; color: #eee; }
+        input[type="text"], select {
+            background: #222;
+            color: #eee;
+        }
+        input[type="text"] {
+            min-width: 220px;
+        }
         button {
             background: #e62429;
             color: white;
@@ -66,6 +72,16 @@
             padding: 2px 8px;
             border-radius: 10px;
             margin-bottom: 8px;
+            margin-right: 6px;
+        }
+        .znacznik-status {
+            display: inline-block;
+            background: #444;
+            color: #f5c518;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-bottom: 8px;
         }
     </style>
 </head>
@@ -77,6 +93,9 @@
 
     <main>
         <div class="panel">
+            <label for="szukaj-tytul">Tytuł:</label>
+            <input type="text" id="szukaj-tytul" placeholder="Wpisz nazwę filmu...">
+
             <label for="filtr-uniwersum">Uniwersum:</label>
             <select id="filtr-uniwersum">
                 <option value="">Wszystkie</option>
@@ -94,6 +113,22 @@
                 <option value="special">Special</option>
             </select>
 
+            <label for="filtr-status">Status:</label>
+            <select id="filtr-status">
+                <option value="">Wszystkie</option>
+                <option value="wydana">Wydana</option>
+                <option value="w_produkcji">W produkcji</option>
+                <option value="zapowiedziana">Zapowiedziana</option>
+            </select>
+
+            <label for="sortowanie">Sortuj:</label>
+            <select id="sortowanie">
+                <option value="rok_wydania">Rok (rosnąco)</option>
+                <option value="-rok_wydania">Rok (malejąco)</option>
+                <option value="-ocena">Ocena (najwyższa)</option>
+                <option value="tytul">Tytuł (A-Z)</option>
+            </select>
+
             <button id="przycisk" type="button">Wczytaj dane</button>
         </div>
 
@@ -106,8 +141,11 @@
 
     <script>
         const przycisk = document.getElementById("przycisk");
+        const szukajTytul = document.getElementById("szukaj-tytul");
         const filtrUniwersum = document.getElementById("filtr-uniwersum");
         const filtrTyp = document.getElementById("filtr-typ");
+        const filtrStatus = document.getElementById("filtr-status");
+        const sortowanie = document.getElementById("sortowanie");
         const wyniki = document.getElementById("wyniki");
         const ladowanie = document.getElementById("komunikat-ladowania");
         const blad = document.getElementById("komunikat-bledu");
@@ -135,12 +173,22 @@
                 znacznik.textContent = p.uniwersum + " • " + p.typ;
                 karta.appendChild(znacznik);
 
+                const status = document.createElement("span");
+                status.className = "znacznik-status";
+                status.textContent = p.status_produkcji;
+                karta.appendChild(status);
+
                 const tytul = document.createElement("h3");
                 tytul.textContent = p.tytul;
                 karta.appendChild(tytul);
 
                 dodajLinie(karta, "Rok", p.rok_wydania);
+                if (p.data_premiery) {
+                    dodajLinie(karta, "Data premiery", p.data_premiery);
+                }
                 dodajLinie(karta, "Gatunek", p.gatunek);
+                dodajLinie(karta, "Ocena", p.ocena);
+                dodajLinie(karta, "Obejrzane", p.czy_obejrzane ? "Tak" : "Nie");
                 dodajLinie(karta, "Opis", p.opis);
 
                 wyniki.appendChild(karta);
@@ -148,21 +196,29 @@
         }
 
         async function wczytajDane() {
-            // stan początkowy
             wyniki.textContent = "";
             blad.hidden = true;
             pusty.hidden = true;
             ladowanie.hidden = false;
             przycisk.disabled = true;
 
-            // budowanie adresu z parametrami filtrów
             const parametry = new URLSearchParams();
+            if (szukajTytul.value.trim() !== "") {
+                parametry.set("szukaj", szukajTytul.value.trim());
+            }
             if (filtrUniwersum.value !== "") {
                 parametry.set("uniwersum", filtrUniwersum.value);
             }
             if (filtrTyp.value !== "") {
                 parametry.set("typ", filtrTyp.value);
             }
+            if (filtrStatus.value !== "") {
+                parametry.set("status", filtrStatus.value);
+            }
+            if (sortowanie.value !== "") {
+                parametry.set("sort", sortowanie.value);
+            }
+
             let url = "/api/produkcje/";
             if (parametry.toString() !== "") {
                 url += "?" + parametry.toString();
@@ -170,13 +226,10 @@
 
             try {
                 const response = await fetch(url);
-
                 if (!response.ok) {
                     throw new Error("Serwer zwrócił błąd: " + response.status);
                 }
-
                 const dane = await response.json();
-
                 if (dane.items.length === 0) {
                     pusty.hidden = false;
                 } else {
@@ -192,6 +245,11 @@
         }
 
         przycisk.addEventListener("click", wczytajDane);
+        szukajTytul.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+                wczytajDane();
+            }
+        });
     </script>
 </body>
 </html>
