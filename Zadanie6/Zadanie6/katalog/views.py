@@ -100,9 +100,7 @@ def api_produkcje(request):
     })
 
 
-# ---------------------------------------------------------------------------
-# Laboratorium 6 – widok Django obsługujący POST (endpoint API)
-# ---------------------------------------------------------------------------
+#lab6 sprawdzanie danych//
 
 WYMAGANE_POLA = ["tytul", "typ", "rok_wydania", "gatunek", "uniwersum", "opis"]
 

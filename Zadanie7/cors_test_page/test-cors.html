@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Test CORS – Laboratorium 7</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; }
+        button { padding: 10px 16px; font-size: 16px; }
+        pre { background: #f3f3f3; padding: 12px; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>Test SOP / CORS</h1>
+    <p>Ta strona działa na innym originie (np. <code>http://127.0.0.1:5500</code>)
+       niż Django (<code>http://127.0.0.1:8000</code>).</p>
+    <p>Origin tej strony: <code id="origin"></code></p>
+
+    <button id="check">Sprawdz CORS</button>
+    <pre id="result"></pre>
+
+    <script>
+        document.querySelector("#origin").textContent = window.location.origin;
+
+        document.querySelector("#check").onclick = async () => {
+            try {
+                const response = await fetch(
+                    "http://127.0.0.1:8000/api/cors-test/"
+                );
+                const data = await response.json();
+                document.querySelector("#result").textContent =
+                    "HTTP " + response.status + "\n" + JSON.stringify(data);
+            } catch (error) {
+                document.querySelector("#result").textContent =
+                    "Blad odczytu odpowiedzi: " + error;
+            }
+        };
+    </script>
+</body>
+</html>

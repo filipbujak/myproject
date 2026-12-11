@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Katalog Marvel</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #141414;
+            color: #eee;
+            margin: 0;
+        }
+        header {
+            background: #e62429;
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        header h1 { margin: 0 0 10px; letter-spacing: 2px; }
+        main { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+        .panel {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        input[type="text"], select, button {
+            padding: 10px 16px;
+            font-size: 16px;
+            border-radius: 6px;
+            border: 1px solid #555;
+        }
+        input[type="text"], select {
+            background: #222;
+            color: #eee;
+        }
+        input[type="text"] {
+            min-width: 220px;
+        }
+        button {
+            background: #e62429;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover { background: #b81c20; }
+        button:disabled { background: #666; cursor: not-allowed; }
+        #komunikat-ladowania { color: #f5c518; font-weight: bold; }
+        #komunikat-bledu { color: #ff6b6b; font-weight: bold; }
+        #komunikat-pusty { color: #aaa; font-style: italic; }
+        #wyniki {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+        .karta {
+            background: #222;
+            border-left: 5px solid #e62429;
+            border-radius: 8px;
+            padding: 16px;
+        }
+        .karta h3 { margin: 0 0 8px; }
+        .karta p { margin: 4px 0; }
+        .znacznik {
+            display: inline-block;
+            background: #e62429;
+            color: white;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            margin-right: 6px;
+        }
+        .znacznik-status {
+            display: inline-block;
+            background: #444;
+            color: #f5c518;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+        /* Laboratorium 6 – formularz dodawania */
+        .formularz {
+            background: #1d1d1d;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .formularz h2 { margin-top: 0; }
+        .siatka-formularza {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 14px;
+        }
+        .pole { display: flex; flex-direction: column; gap: 6px; }
+        .pole-szerokie { grid-column: 1 / -1; }
+        .pole-checkbox { flex-direction: row; align-items: center; }
+        .formularz input, .formularz select, .formularz textarea {
+            padding: 10px;
+            font-size: 15px;
+            border-radius: 6px;
+            border: 1px solid #555;
+            background: #222;
+            color: #eee;
+            font-family: inherit;
+        }
+        .formularz textarea { min-height: 80px; resize: vertical; }
+        .formularz .niepoprawne { border-color: #ff6b6b; }
+        .blad-pola { color: #ff6b6b; font-size: 13px; min-height: 1em; }
+        .akcje-formularza { margin-top: 16px; display: flex; gap: 16px; align-items: center; }
+        #form-message.sukces { color: #6bd66b; font-weight: bold; }
+        #form-message.porazka { color: #ff6b6b; font-weight: bold; }
+        .ostatnie { background: #1d1d1d; border: 1px solid #333; border-radius: 8px; padding: 12px 20px; margin-bottom: 30px; }
+        .ostatnie li { margin: 6px 0; }
+        .ostatnie .brak { color: #aaa; font-style: italic; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>KATALOG MARVEL</h1>
+        <p>Filmy, seriale i specjale.</p>
+    </header>
+
+    <main>
+        <section class="formularz">
+            <h2>Dodaj produkcję</h2>
+            <form id="item-form" novalidate>
+                {% csrf_token %}
+                <div class="siatka-formularza">
+                    <label class="pole">Tytuł *
+                        <input type="text" name="tytul" maxlength="150" required>
+                        <span class="blad-pola" data-blad="tytul"></span>
+                    </label>
+                    <label class="pole">Typ *
+                        <select name="typ" required>
+                            <option value="">— wybierz —</option>
+                            <option value="film">Film</option>
+                            <option value="serial">Serial</option>
+                            <option value="special">Special</option>
+                        </select>
+                        <span class="blad-pola" data-blad="typ"></span>
+                    </label>
+                    <label class="pole">Uniwersum *
+                        <select name="uniwersum" required>
+                            <option value="">— wybierz —</option>
+                            <option value="mcu">MCU</option>
+                            <option value="fox">Fox</option>
+                            <option value="sony">Sony</option>
+                            <option value="inne">Inne</option>
+                        </select>
+                        <span class="blad-pola" data-blad="uniwersum"></span>
+                    </label>
+                    <label class="pole">Rok wydania *
+                        <input type="number" name="rok_wydania" min="1900" max="2100" required>
+                        <span class="blad-pola" data-blad="rok_wydania"></span>
+                    </label>
+                    <label class="pole">Gatunek *
+                        <input type="text" name="gatunek" maxlength="60" required>
+                        <span class="blad-pola" data-blad="gatunek"></span>
+                    </label>
+                    <label class="pole">Data premiery
+                        <input type="date" name="data_premiery">
+                        <span class="blad-pola" data-blad="data_premiery"></span>
+                    </label>
+                    <label class="pole">Ocena (1.0 – 10.0)
+                        <input type="number" name="ocena" min="1" max="10" step="0.1">
+                        <span class="blad-pola" data-blad="ocena"></span>
+                    </label>
+                    <label class="pole">Status produkcji
+                        <select name="status_produkcji">
+                            <option value="wydana">Wydana</option>
+                            <option value="w_produkcji">W produkcji</option>
+                            <option value="zapowiedziana">Zapowiedziana</option>
+                        </select>
+                        <span class="blad-pola" data-blad="status_produkcji"></span>
+                    </label>
+                    <label class="pole pole-checkbox">
+                        <input type="checkbox" name="czy_obejrzane"> Obejrzane
+                    </label>
+                    <label class="pole pole-szerokie">Opis *
+                        <textarea name="opis" maxlength="2000" required></textarea>
+                        <span class="blad-pola" data-blad="opis"></span>
+                    </label>
+                </div>
+                <div class="akcje-formularza">
+                    <button type="submit" id="przycisk-dodaj">Dodaj</button>
+                    <p id="form-message" role="status"></p>
+                </div>
+            </form>
+        </section>
+
+        <section class="ostatnie">
+            <h2>Ostatnio zaktualizowane</h2>
+            {# Laboratorium 7: domyślny autoescaping Django – bez filtra |safe #}
+            {% if ostatnie %}
+                <ul>
+                    {% for p in ostatnie %}
+                        <li><strong>{{ p.tytul }}</strong> ({{ p.rok_wydania }}) – {{ p.opis|truncatechars:120 }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="brak">Brak produkcji w bazie.</p>
+            {% endif %}
+        </section>
+
+        <h2>Lista produkcji</h2>
+        <div class="panel">
+            <label for="szukaj-tytul">Tytuł:</label>
+            <input type="text" id="szukaj-tytul" placeholder="Wpisz nazwę filmu...">
+
+            <label for="filtr-uniwersum">Uniwersum:</label>
+            <select id="filtr-uniwersum">
+                <option value="">Wszystkie</option>
+                <option value="mcu">MCU</option>
+                <option value="fox">Fox</option>
+                <option value="sony">Sony</option>
+                <option value="inne">Inne</option>
+            </select>
+
+            <label for="filtr-typ">Typ:</label>
+            <select id="filtr-typ">
+                <option value="">Wszystkie</option>
+                <option value="film">Film</option>
+                <option value="serial">Serial</option>
+                <option value="special">Special</option>
+            </select>
+
+            <label for="filtr-status">Status:</label>
+            <select id="filtr-status">
+                <option value="">Wszystkie</option>
+                <option value="wydana">Wydana</option>
+                <option value="w_produkcji">W produkcji</option>
+                <option value="zapowiedziana">Zapowiedziana</option>
+            </select>
+
+            <label for="sortowanie">Sortuj:</label>
+            <select id="sortowanie">
+                <option value="rok_wydania">Rok (rosnąco)</option>
+                <option value="-rok_wydania">Rok (malejąco)</option>
+                <option value="-ocena">Ocena (najwyższa)</option>
+                <option value="tytul">Tytuł (A-Z)</option>
+            </select>
+
+            <button id="przycisk" type="button">Wczytaj dane</button>
+        </div>
+
+        <p id="komunikat-ladowania" hidden>Ładowanie danych...</p>
+        <p id="komunikat-bledu" hidden></p>
+        <p id="komunikat-pusty" hidden>Brak produkcji spełniających kryteria.</p>
+
+        <div id="wyniki"></div>
+    </main>
+
+    <script>
+        const przycisk = document.getElementById("przycisk");
+        const szukajTytul = document.getElementById("szukaj-tytul");
+        const filtrUniwersum = document.getElementById("filtr-uniwersum");
+        const filtrTyp = document.getElementById("filtr-typ");
+        const filtrStatus = document.getElementById("filtr-status");
+        const sortowanie = document.getElementById("sortowanie");
+        const wyniki = document.getElementById("wyniki");
+        const ladowanie = document.getElementById("komunikat-ladowania");
+        const blad = document.getElementById("komunikat-bledu");
+        const pusty = document.getElementById("komunikat-pusty");
+
+        // Laboratorium 7 (XSS): dane z API trafiają do DOM wyłącznie przez
+        // textContent / createElement – nigdy przez innerHTML.
+        function dodajLinie(rodzic, etykieta, wartosc) {
+            const p = document.createElement("p");
+            const b = document.createElement("strong");
+            b.textContent = etykieta + ": ";
+            const span = document.createElement("span");
+            span.textContent = wartosc;
+            p.appendChild(b);
+            p.appendChild(span);
+            rodzic.appendChild(p);
+        }
+
+        function pokazProdukcje(lista) {
+            wyniki.textContent = "";
+            lista.forEach(function (p) {
+                const karta = document.createElement("div");
+                karta.className = "karta";
+
+                const znacznik = document.createElement("span");
+                znacznik.className = "znacznik";
+                znacznik.textContent = p.uniwersum + " • " + p.typ;
+                karta.appendChild(znacznik);
+
+                const status = document.createElement("span");
+                status.className = "znacznik-status";
+                status.textContent = p.status_produkcji;
+                karta.appendChild(status);
+
+                const tytul = document.createElement("h3");
+                tytul.textContent = p.tytul;
+                karta.appendChild(tytul);
+
+                dodajLinie(karta, "Rok", p.rok_wydania);
+                if (p.data_premiery) {
+                    dodajLinie(karta, "Data premiery", p.data_premiery);
+                }
+                dodajLinie(karta, "Gatunek", p.gatunek);
+                dodajLinie(karta, "Ocena", p.ocena);
+                dodajLinie(karta, "Obejrzane", p.czy_obejrzane ? "Tak" : "Nie");
+                dodajLinie(karta, "Opis", p.opis);
+
+                wyniki.appendChild(karta);
+            });
+        }
+
+        async function wczytajDane() {
+            wyniki.textContent = "";
+            blad.hidden = true;
+            pusty.hidden = true;
+            ladowanie.hidden = false;
+            przycisk.disabled = true;
+
+            const parametry = new URLSearchParams();
+            if (szukajTytul.value.trim() !== "") {
+                parametry.set("szukaj", szukajTytul.value.trim());
+            }
+            if (filtrUniwersum.value !== "") {
+                parametry.set("uniwersum", filtrUniwersum.value);
+            }
+            if (filtrTyp.value !== "") {
+                parametry.set("typ", filtrTyp.value);
+            }
+            if (filtrStatus.value !== "") {
+                parametry.set("status", filtrStatus.value);
+            }
+            if (sortowanie.value !== "") {
+                parametry.set("sort", sortowanie.value);
+            }
+
+            let url = "/api/produkcje/";
+            if (parametry.toString() !== "") {
+                url += "?" + parametry.toString();
+            }
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error("Serwer zwrócił błąd: " + response.status);
+                }
+                const dane = await response.json();
+                if (dane.items.length === 0) {
+                    pusty.hidden = false;
+                } else {
+                    pokazProdukcje(dane.items);
+                }
+            } catch (e) {
+                blad.textContent = "Nie udało się pobrać danych. " + e.message;
+                blad.hidden = false;
+            } finally {
+                ladowanie.hidden = true;
+                przycisk.disabled = false;
+            }
+        }
+
+        przycisk.addEventListener("click", wczytajDane);
+        szukajTytul.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+                wczytajDane();
+            }
+        });
+
+        // -------------------------------------------------------------
+        // Laboratorium 6 – dodawanie danych przez fetch() (POST + JSON)
+        // -------------------------------------------------------------
+        const form = document.querySelector("#item-form");
+        const komunikatFormularza = document.querySelector("#form-message");
+        const przyciskDodaj = document.querySelector("#przycisk-dodaj");
+
+        function pokazKomunikat(tekst, sukces) {
+            komunikatFormularza.textContent = tekst;
+            komunikatFormularza.className = sukces ? "sukces" : "porazka";
+        }
+
+        function wyczyscBledyPol() {
+            form.querySelectorAll("[data-blad]").forEach(function (el) {
+                el.textContent = "";
+            });
+            form.querySelectorAll(".niepoprawne").forEach(function (el) {
+                el.classList.remove("niepoprawne");
+            });
+        }
+
+        function pokazBledyPol(bledy) {
+            Object.entries(bledy || {}).forEach(function ([pole, tekst]) {
+                const miejsce = form.querySelector('[data-blad="' + pole + '"]');
+                if (miejsce) {
+                    miejsce.textContent = tekst;
+                }
+                const kontrolka = form.elements[pole];
+                if (kontrolka) {
+                    kontrolka.classList.add("niepoprawne");
+                }
+            });
+        }
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            wyczyscBledyPol();
+            pokazKomunikat("", true);
+
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            delete data.csrfmiddlewaretoken;
+            data.czy_obejrzane = form.elements["czy_obejrzane"].checked;
+
+            const csrf = form.querySelector("[name=csrfmiddlewaretoken]").value;
+
+            przyciskDodaj.disabled = true;
+            try {
+                const response = await fetch("/api/produkcje/dodaj/", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": csrf
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                let result;
+                try {
+                    result = await response.json();
+                } catch (e) {
+                    // np. strona błędu 403 CSRF zwraca HTML, a nie JSON
+                    throw new Error("Serwer zwrócił błąd " + response.status + ".");
+                }
+
+                if (!response.ok) {
+                    pokazBledyPol(result.bledy);
+                    throw new Error(result.error || "Nie udało się dodać produkcji.");
+                }
+
+                pokazKomunikat("Dodano: " + result.item.tytul, true);
+                form.reset();
+                await wczytajDane();
+            } catch (e) {
+                pokazKomunikat(e.message, false);
+            } finally {
+                przyciskDodaj.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
